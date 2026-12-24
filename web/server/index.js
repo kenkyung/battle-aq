@@ -99,7 +99,9 @@ const indexHtml = () => fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'ut
   .replace('"./vendor/three.module.js"', `"./v/${BUILD}/vendor/three.module.js"`);
 
 const server = http.createServer((req, res) => {
-  let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  let urlPath;
+  try { urlPath = decodeURIComponent((req.url || '/').split('?')[0]); }
+  catch { return send(res, 400, 'bad request'); }
   let cache = 'no-cache';
   const v = urlPath.match(/^\/v\/[0-9a-f]+(\/.*)$/);
   if (v) { urlPath = v[1]; cache = IMMUTABLE; }
@@ -114,7 +116,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === '/' || urlPath === '/index.html') return send(res, 200, indexHtml(), MIME['.html'], 'no-cache');
   // prevent path traversal
   const filePath = path.normalize(path.join(baseDir, urlPath));
-  if (!filePath.startsWith(baseDir)) return send(res, 403, 'forbidden');
+  if (!filePath.startsWith(baseDir + path.sep)) return send(res, 403, 'forbidden');
   fs.readFile(filePath, (err, data) => {
     if (err) return send(res, 404, 'not found: ' + urlPath);
     const ext = path.extname(filePath).toLowerCase();
